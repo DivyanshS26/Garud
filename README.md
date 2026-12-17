@@ -50,6 +50,7 @@ Sprint 0 (documentation and repository setup). No runnable code yet.
 | `ingest/` | Cartography custom modules and scanner ingestion (Python) |
 | `resolve/` | Baseline resolver and LLM matcher (Python) |
 | `eval/` | Evaluation scripts and ground truth (Python) |
+| `docker/` | Docker Compose file for the local Neo4j |
 | `infra/` | Testbed pipeline and AWS infrastructure |
 | `tests/` | Tests (pytest) |
 | `.github/` | CI workflows |
@@ -69,7 +70,12 @@ Sprint 0 (documentation and repository setup). No runnable code yet.
 
 ## Quick start
 
-Coming with the Docker setup. Copy `.env.example` to `.env` and fill in your values; never commit `.env`.
+1. Copy `.env.example` to `.env` and set `NEO4J_PASSWORD` (at least 8 characters). Never commit `.env`.
+2. Start Neo4j from the repository root: `docker compose up -d`. Check with `docker compose ps` until it is `healthy`.
+3. Open http://localhost:7474 and log in as `neo4j` with your password.
+4. Stop with `docker compose down`. Add `-v` to also delete the graph data.
+
+The ingestion, resolver and evaluation commands arrive with the later sprints.
 
 ## Out of scope
 

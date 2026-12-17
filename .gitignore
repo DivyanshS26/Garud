@@ -1,0 +1,88 @@
+# ============================================================
+# Garud thesis repo: ingest/, resolve/, eval/, infra/
+# ============================================================
+
+# ---------- Secrets (never commit) ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+credentials
+*.tfvars
+!*.tfvars.example
+secrets/
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+
+# ---------- Terraform (infra/) ----------
+.terraform/
+.terraform.lock.hcl.bak
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+tfplan
+*.tfplan
+
+# ---------- Neo4j (docker compose volumes) ----------
+neo4j/data/
+neo4j/logs/
+neo4j/import/
+neo4j/plugins/
+
+# ---------- Scanner output and run artifacts ----------
+# Scratch output from local or CI runs. The frozen evaluation
+# snapshots are committed separately under eval/snapshots/.
+out/
+tmp/
+*.sarif
+sbom-*.json
+grype-*.json
+semgrep-*.json
+
+# ---------- Evaluation ----------
+# Keep eval/ground_truth/ and eval/snapshots/ committed.
+eval/results/scratch/
+eval/**/*.log
+
+# ---------- LLM runs ----------
+# Raw API transcripts can be large; keep only the summary edges in the graph export.
+llm_cache/
+llm_transcripts/
+
+# ---------- Node (if testbed tooling uses it) ----------
+node_modules/
+
+# ---------- Editors and OS ----------
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

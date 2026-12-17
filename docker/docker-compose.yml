@@ -1,0 +1,26 @@
+name: findings-graph
+
+services:
+  neo4j:
+    image: neo4j:5.26
+    restart: unless-stopped
+    ports:
+      # Bound to localhost only, so the database is not reachable from the network.
+      - "127.0.0.1:7474:7474"   # Neo4j Browser (http://localhost:7474)
+      - "127.0.0.1:7687:7687"   # Bolt (bolt://localhost:7687)
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env (copy .env.example)}
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      # Healthy once the Bolt port accepts connections.
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/7687' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  neo4j_data:
+  neo4j_logs:
