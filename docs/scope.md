@@ -11,10 +11,10 @@ Findings that originate in the cloud layer itself (e.g. an open port) are kept a
 
 ## 2. Research questions
 
-**RQ:** Can a large language model improve on current identifier-based matching to correctly link related security findings across source code, SBOM, and deployed cloud resources?
+**RQ:** To what extent can a large language model improve on current identifier-based matching to correctly link related security findings across source code, Software Bill of Materials, and deployed cloud resources?
 
 - **SRQ1:** To what extent does identifier-based matching correctly link these findings today?
-- **SRQ2:** Can a large language model correctly resolve the links that identifier-based matching misses?
+- **SRQ2:** To what extent can a large language model correctly resolve the links that identifier-based matching misses?
 
 **Resolve.** To resolve a pair of findings from different layers means: take the metadata of both findings and of the resources they belong to, and decide whether they come from the same root cause. If so, create an edge from the origin finding (where the issue first appears, in the code) to the related finding (the same issue appearing later, in the SBOM or the cloud). Each edge carries a confidence score and the evidence behind the decision.
 
