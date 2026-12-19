@@ -142,7 +142,7 @@ Feeds the Threats to Validity section of the thesis (chapter 2) and the limitati
 
 ## 8. Open decisions
 
-1. ~~Confirm the proposed cuts: 2 applications and 2 pipeline variants.~~ **Confirmed by Smit 2026-12-19.**
+1. ~~Confirm the proposed cuts: 2 applications and 2 pipeline variants.~~ **Confirmed**
 2. Precision floor: the baseline's precision on the pilot, or a fixed value.
 3. Number of LLM repeats per run (N = 3 proposed), after the pilot cost is known.
 4. Confidence threshold grid (all, 0.5, 0.7, 0.9 proposed).
