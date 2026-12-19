@@ -1,2 +1,8 @@
-def test_packages_import() -> None:
-    import ingest, resolve, eval  # noqa: F401, A004
+import importlib
+
+import pytest
+
+
+@pytest.mark.parametrize("package", ["ingest", "resolve", "eval"])
+def test_package_imports(package: str) -> None:
+    assert importlib.import_module(package) is not None
