@@ -8,10 +8,11 @@ This project ingests the findings of existing scanners into a graph and links fi
 
 ## Research question
 
-Can a large language model improve on current identifier-based matching to correctly link related security findings across source code, SBOM and deployed cloud resources?
+**RQ:** To what extent can a large language model improve on current identifier-based matching to correctly link related security findings across source code, Software Bill of Materials, and deployed cloud resources?
 
 - **SRQ1:** To what extent does identifier-based matching correctly link these findings today?
-- **SRQ2:** Can a large language model correctly resolve the links that identifier-based matching misses?
+- **SRQ2:** To what extent can a large language model correctly resolve the links that identifier-based matching misses?
+
 
 ## How it works
 

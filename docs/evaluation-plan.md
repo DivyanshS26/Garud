@@ -1,6 +1,6 @@
 # Evaluation plan
 
-Status: DRAFT, for review. Items marked **(decide)** are open decisions, collected in §8.
+Status: DRAFT, for review. Items marked **(decide)** are open decisions, collected in §8. The testbed cut (2 applications, 2 variants) was confirmed by Smit on 2026-12-19.
 Depends on: `scope.md` §6, `schema.md` §5 and §6, ADR `0003`.
 
 This plan says how the research questions are answered with numbers. It does not repeat the design of the ground truth or the graph; it points to where they are defined.
@@ -82,8 +82,8 @@ Full description of the testbed: `scope.md` §6. For the evaluation the unit is 
 | Identifier-rich | OCI labels (source and revision), provenance, commit-SHA image tags | The baseline finds most links; little left for the LLM |
 | Identifier-poor | Tag `latest`, no labels, registry name given through a workflow variable | The baseline misses many links; this is where the LLM can add value |
 
-- **Applications:** 2 vulnerable-by-design applications in different ecosystems (e.g. OWASP Juice Shop and one Python or Java application), with specific vulnerable dependency versions pinned as seeds. **Proposed cut from 3 to 2, to be confirmed.** **(decide)**
-- **Variants:** 2 (rich and poor). **Proposed cut from 3 to 2, to be confirmed.** **(decide)**
+- **Applications:** 2 vulnerable-by-design applications in different ecosystems (e.g. OWASP Juice Shop and one Python or Java application), with specific vulnerable dependency versions pinned as seeds. **Cut from 3 to 2, confirmed by Smit 2026-12-19.** The two applications themselves are still to be chosen (Sprint 1 and 3).
+- **Variants:** 2 (rich and poor). **Cut from 3 to 2, confirmed by Smit 2026-12-19.**
 - That gives **4 testbed runs**. Each run includes negatives in roughly the same number as true links: standalone findings (Semgrep code flaws, cloud-originating findings) and look-alikes (the same vulnerable library in the other application).
 
 ## 4. Procedure
@@ -131,7 +131,7 @@ Feeds the Threats to Validity section of the thesis (chapter 2) and the limitati
 |---|---|---|
 | The testbed pipelines are built by us and may be cleaner or messier than real ones | External | Two variants from rich to poor; one small real-world check verified by hand if time allows |
 | The baseline is our own implementation; a weak baseline would flatter the LLM | Construct | Implement it with every identifier we know, document its rules, review them before the pilot |
-| Small number of apps and runs | Statistical | Report counts and spread; claim indicative results only |
+| Small number of apps and runs (2 applications, 2 variants, 4 runs) | Statistical | Report counts and spread; claim indicative results only |
 | LLM output varies between runs | Reliability | N repeats per run, report the spread |
 | The prompt is tuned on the pilot and could be over-fitted to it | Internal | Freeze after the pilot, keep pilot data out of the final results |
 | Errors in the ground truth | Internal | Generate from the build records, review by hand, never derive from CVE matching |
@@ -142,10 +142,12 @@ Feeds the Threats to Validity section of the thesis (chapter 2) and the limitati
 
 ## 8. Open decisions
 
-1. Confirm the proposed cuts: 2 applications and 2 pipeline variants.
+1. ~~Confirm the proposed cuts: 2 applications and 2 pipeline variants.~~ **Confirmed by Smit 2026-12-19.**
 2. Precision floor: the baseline's precision on the pilot, or a fixed value.
 3. Number of LLM repeats per run (N = 3 proposed), after the pilot cost is known.
 4. Confidence threshold grid (all, 0.5, 0.7, 0.9 proposed).
 5. Where the pilot data come from, so that they stay out of the final numbers.
 6. Label of a finding edge whose lineage path includes an LLM-made edge (proposed `llm`, `schema.md` §8).
 7. Baseline confidence values per rule type (`schema.md` §8).
+
+Six decisions remain open (2 to 7).

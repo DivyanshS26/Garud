@@ -1,5 +1,6 @@
 # Scope
 
+Status: DRAFT. §1–2 reviewed and locked. §3–7 drafted, awaiting review. §8–9 in progress. Research questions reworded 2026-12-08 (form only, from the thesis chapter 1). Testbed cut to 2 applications and 2 pipeline variants confirmed by Smit 2026-12-19.
 
 ---
 
@@ -15,6 +16,8 @@ Findings that originate in the cloud layer itself (e.g. an open port) are kept a
 
 - **SRQ1:** To what extent does identifier-based matching correctly link these findings today?
 - **SRQ2:** To what extent can a large language model correctly resolve the links that identifier-based matching misses?
+
+(Wording as in the thesis, section 1.2: open "to what extent" questions without abbreviations. Meaning and scope are unchanged from the earlier yes/no form. A "no improvement" result is still a valid answer; see §6.)
 
 **Resolve.** To resolve a pair of findings from different layers means: take the metadata of both findings and of the resources they belong to, and decide whether they come from the same root cause. If so, create an edge from the origin finding (where the issue first appears, in the code) to the related finding (the same issue appearing later, in the SBOM or the cloud). Each edge carries a confidence score and the evidence behind the decision.
 
@@ -119,22 +122,24 @@ A link is a **directed edge from the origin finding to a related finding**. A ro
 
 ### Testbed
 
-- Subject applications are **established vulnerable-by-design applications**, not self-written apps, to make the results credible and comparable. Candidates: e.g. OWASP Juice Shop (Node), WebGoat (Java), and one Python application (to be chosen). They already contain known vulnerable dependencies; specific vulnerable versions can be pinned as additional seeds.
+- Subject applications are **established vulnerable-by-design applications**, not self-written apps, to make the results credible and comparable. Candidates: e.g. OWASP Juice Shop (Node), WebGoat (Java), and one Python application (to be chosen). Two are used (see Size). They already contain known vulnerable dependencies; specific vulnerable versions can be pinned as additional seeds.
 - The CI → ECR → ECS pipeline around them is built by us, so lineage is known by construction.
-- **Size (adjusted):** 2–3 applications in different ecosystems (different package naming conventions also stress L4), 2–3 pipeline variants from identifier-rich (labels, provenance, commit SHA tags) to identifier-poor (`latest` tags, no labels), plus negatives in roughly the same number as true links.
+- **Size (confirmed by Smit 2026-12-19):** **2 applications** in different ecosystems (different package naming conventions also stress L4) and **2 pipeline variants**, identifier-rich (labels, provenance, commit SHA tags) and identifier-poor (`latest` tags, no labels). That gives 4 testbed runs (2 × 2), plus negatives in roughly the same number as true links.
 - AWSGoat (vulnerable-by-design AWS infrastructure) is a candidate for the deployment side only if its container (ECS) part fits this pipeline; to verify in Sprint 1. It is built to train on web-application risks and misconfigurations, not to provide labelled cross-layer links.
 - No existing benchmark with labelled cross-layer finding links was found. The labelled testbed and its scripts are therefore published for reproducibility and are themselves a contribution. This is **not** an established standard benchmark and must not be described as one.
 
 ## 7. Assumptions and constraints (DRAFT)
 
 - AWS only; single tenant; scanners accessed read-only.
-- Thesis timeline: October 2026 to April 2027 (about 22 working weeks after holidays).
+- Thesis timeline: October 2026 to April 2027 (about 22 working weeks after holidays). Planning date for submission: 2027-03-31; final results by 2027-03-12 (see `timeline.md`).
 - **Weekly capacity: 15 hours per week (current estimate).** This is a working assumption and may change in the future; it is to be recalibrated after Sprint 1 by comparing actual hours against the estimates. At 15 hours the total is about 330 hours, of which about 150 go to writing and about 20 to buffer, leaving about 160 hours for building (the full plan needs about 250).
 - **Cut order if capacity or estimates do not hold** (the core is never cut: testbed with ground truth, baseline, LLM matcher, evaluation):
-  1. Sprint 6 hardening (keep the evaluation itself)
-  2. Testbed from 3 applications to 2
-  3. Pipeline variants from 3 to 2
+  1. Sprint 6 hardening (keep the evaluation itself; a quick check only if time allows, no fixed deadline)
+  2. ~~Testbed from 3 applications to 2~~ **Applied 2026-12-19:** the testbed has 2 applications
+  3. ~~Pipeline variants from 3 to 2~~ **Applied 2026-12-19:** 2 pipeline variants
   4. Secondary metrics (cost, calibration)
+  
+  Items 2 and 3 are now the plan, not a fallback. Further cuts start at item 1 and item 4; if that is not enough, the next candidate is the number of scanners (see `timeline.md`).
 - LLM output is non-deterministic: repeat runs and report variation.
 
 **Limitations to state in the thesis**
@@ -142,7 +147,9 @@ A link is a **directed edge from the origin finding to a related finding**. A ro
 - The baseline is our own implementation of identifier-based matching, not a commercial tool.
 - Links the baseline gets wrong are measured (SRQ1) but not corrected.
 - Dependabot reports declared dependency versions; Grype and Inspector report installed versions.
-- The testbed is small; results are indicative, not statistically conclusive.
+- Dependabot alerts describe the repository's default branch, not a specific commit. If an image was built from an older commit, the alert and the image can describe different versions of the code. The testbed builds images from the default-branch head so that they correspond; the older-commit case is parked (a possible extra testbed variant if time allows).
+- The testbed is small (2 applications, 2 pipeline variants); results are indicative, not statistically conclusive.
+- Results are confined to AWS (ADR `0005`).
 
 ## 8. Glossary
 
@@ -157,7 +164,8 @@ A link is a **directed edge from the origin finding to a related finding**. A ro
 ## 9. Open questions
 
 - Does AWS Inspector report which running service uses a scanned image, or must that link come from Cartography's AWS data? To verify in Sprint 1.
-- Does Cartography have native modules for Inspector, Semgrep and Dependabot alerts? To verify in Sprint 1.
-- Which exact applications form the testbed, and does AWSGoat's container part fit?
+- Does Cartography have native modules for Inspector, Semgrep and Dependabot alerts? To verify in Sprint 1. (Its README also lists a Trivy module for ECR images and an AIBOM module; check whether they change the ingestion plan.)
+- Which two applications form the testbed (different ecosystems), and does AWSGoat's container part fit? (Sprint 1 and 3)
 - Which LLM and prompt design for the semantic matcher? (Sprint 5)
 - Is the 15 hours per week capacity still right after Sprint 1? (recalibrate)
+- ~~Confirm the proposed cuts (2 applications, 2 pipeline variants)~~ **Confirmed by Smit 2026-12-19**, §6 and §7 updated.
