@@ -168,4 +168,4 @@ A link is a **directed edge from the origin finding to a related finding**. A ro
 - Which two applications form the testbed (different ecosystems), and does AWSGoat's container part fit? (Sprint 1 and 3)
 - Which LLM and prompt design for the semantic matcher? (Sprint 5)
 - Is the 15 hours per week capacity still right after Sprint 1? (recalibrate)
-- ~~Confirm the proposed cuts (2 applications, 2 pipeline variants)~~ **Confirmed by Smit 2026-12-19**, §6 and §7 updated.
+- ~~Confirm the proposed cuts (2 applications, 2 pipeline variants)~~ **Confirmed**, §6 and §7 updated.
