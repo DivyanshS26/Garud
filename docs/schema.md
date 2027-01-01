@@ -1,5 +1,7 @@
 # Graph schema
 
+Status: DRAFT. §1 to §3, §5 and §6 agreed (conventions, all eight node types, resource edges, the resolver's edge, ground truth). Worked example (§7) drafted, awaiting review. Open questions in progress. Updated 2027-01-01 after the Cartography module check (`docs/cartography-modules.md`): Semgrep findings attach to the Repository, Grype needs a custom module, and the Cartography sources are noted per node.
+Depends on: `scope.md`.
 
 ---
 
@@ -13,6 +15,7 @@
 - **Ground truth lives outside the graph**, as a separate file keyed by finding ID. The resolver, especially the LLM, must never be able to read the answer key. The evaluation script reads the file separately and compares it with the predicted edges.
 - **Predicted edges carry a `run_id` and a `method`** (`baseline` or `llm`), so repeated runs of the non-deterministic LLM can be kept side by side and compared instead of overwritten.
 - **Stable finding IDs.** A finding's `id` is a hash of `source_tool`, `resource`, the vulnerability key (CVE ID, or rule ID for tools without CVEs) and, where the tool reports them, `package`, `version` and `location`. Anything that can change between runs (severity, status, timestamps) is excluded, so the ID stays identical across runs and the ground-truth file keeps matching. The scanner's own ID is kept separately as `native_id`.
+- **Cartography's own node types are mapped, not copied** (2027-01-01). Cartography stores Dependabot alerts, Semgrep findings, Inspector findings and Syft packages under its own labels (for example `GitHubDependabotAlert`, `SemgrepSASTFinding`, `AWSInspectorFinding`, `SyftPackage`). The resolver works on our `Finding`, `Component` and other labels; how the mapping is done (a normalising step after ingestion, or Cartography's labels used directly) is decided in the Sprint 1 spike.
 
 ### To define
 
@@ -21,14 +24,14 @@
 
 ## 2. Node types
 
-Each entry: what it is, how it is identified, other properties, and where it comes from. "To confirm" items are verified in Sprint 1.
+Each entry: what it is, how it is identified, other properties, and where it comes from. "To confirm" items are verified in Sprint 1. Source notes marked "docs" come from the Cartography documentation (read 2027-01-01) and are not yet confirmed in a real graph.
 
 ### Repository
 
 - A GitHub repository (the source code project).
 - Identified by: GitHub repo ID (also `full_name`, e.g. `acme/orders-service`).
 - Properties: `description`, `topics`, `default_branch`.
-- Source: Cartography GitHub module (to confirm).
+- Source: Cartography GitHub module (`GitHubRepository`, docs).
 
 ### Commit
 
@@ -36,7 +39,7 @@ Each entry: what it is, how it is identified, other properties, and where it com
 - Identified by: `sha`.
 - Properties: `committed_at`, `message`.
 - Belongs to a Repository. Has BuildFile nodes.
-- Source: GitHub.
+- Source: GitHub. **Cartography's schema has no commit node** (docs; it only links users to repositories with `COMMITTED_TO`), so commits are likely custom ingestion (to confirm in the spike).
 
 ### BuildFile
 
@@ -46,28 +49,28 @@ Each entry: what it is, how it is identified, other properties, and where it com
 - Belongs to a Commit.
 - Why it exists: evidence for the repo → image link (L1) and the image → service link (L3). A workflow names the registry repository and the deploy target; a Dockerfile shows the base image and which image a repo builds. The resolver needs the contents, not just the path.
 - Contents are fetched only for the commits we ingest (the commits that built an image, plus the default-branch head).
-- Source: GitHub, likely custom ingestion (to confirm whether Cartography provides it).
+- Source: GitHub, likely custom ingestion (to confirm whether Cartography provides it; the docs list workflows as `GitHubWorkflow`, which may not hold file contents per commit).
 
 ### Image
 
 - A container image in the registry (ECR).
 - Identified by: `repository_uri` + `digest`. The digest is a hash of the image content (`sha256:…`); it changes if the image changes, unlike a tag, which is a movable name. A digest alone is not enough, because the same digest can appear in more than one repository.
 - Properties: `tags` (recorded with the last-synced time, since tags move), `labels` (OCI labels such as source repo and commit; evidence for link L1), `created_at` (build time), `pushed_at`, `architecture`.
-- Source: Cartography AWS ECR module (to confirm).
+- Source: Cartography AWS ECR module (`AWSECRImage`, docs; the digest and tag properties are to confirm).
 
 ### SBOM
 
 - The SBOM document, one node per generation. The libraries it lists are separate Component nodes.
 - Identified by: `subject_ref` + `generated_at`. The CycloneDX serial number is kept as a property only, as it is not stable across generations.
 - Properties: `serial_number`, `format`, `tool`, `tool_version`, `subject_type` (image or repository), `subject_ref` (the image digest or commit it was generated from; evidence for link L2, where it is sometimes missing).
-- Source: Syft. Cartography may have a Syft module (to confirm).
+- Source: Syft. **Cartography's Syft module has no SBOM document node and no digest property** (docs, and a local test on 2027-01-01 that produced only `SyftPackage` nodes). The SBOM node and the `DESCRIBES` edge are therefore created by us. How Cartography chooses the image for a Syft report is to confirm.
 
 ### Component
 
 - A library at a specific version listed in an SBOM.
 - Identified by: `purl` (package URL), a standard way to write package, version and ecosystem together, e.g. `pkg:pypi/requests@2.19.0`.
 - Properties: `name`, `version`, `ecosystem`.
-- Source: the Syft SBOM.
+- Source: the Syft SBOM. Cartography loads it as `SyftPackage` (fields: id, name, version, purl, type, language, normalized_id; docs and local test).
 
 ### Service
 
@@ -75,7 +78,7 @@ Each entry: what it is, how it is identified, other properties, and where it com
 - Identified by: the service **ARN**. The ARN stays the same when the service is redeployed with a different image, which is why the image reference cannot be the identifier.
 - Properties: `name`, `cluster`, `tags` (resource tags such as repo or commit; "Partial" evidence for link L3), `task_definition` (ARN, kept as a property, no separate TaskDefinition node), `image_ref_declared` (the image URI or tag named in the task definition), `running_image_digests` (the digests the running tasks actually resolved; a service can run more than one container), `last_deployed_at` (weak timing evidence), `last_synced`.
 - Image reference and digests are **properties, not identity**: they change with every deployment. The edge from Service to Image (L3) is created by matching `running_image_digests` against Image digests.
-- Source: Cartography AWS ECS module for the service, cluster and task definition (to confirm). The digests the running tasks resolved may need custom ingestion (to confirm).
+- Source: Cartography AWS ECS module (docs: `AWSECSService -HAS_TASK-> AWSECSTask -HAS_CONTAINER-> AWSECSContainer -HAS_IMAGE-> AWSECRImage`). The container-to-image edge is observed data; whether it carries the digest the task actually resolved is to confirm.
 
 ### Finding
 
@@ -93,13 +96,13 @@ Each entry: what it is, how it is identified, other properties, and where it com
 
   | Scanner | Attaches to | Notes |
   |---|---|---|
-  | Dependabot | Repository | The alert describes the default branch, not a specific commit. The manifest path goes in `location`. |
-  | Semgrep | Commit | Runs in CI on a specific commit, so the finding carries that commit's SHA. File and line go in `location`. |
-  | Grype | Component | The vulnerable library as listed in the SBOM. |
-  | Inspector | Image | Only package-vulnerability findings are ingested (proposed default, to confirm); other Inspector finding types are out of scope. |
+  | Dependabot | Repository | The alert describes the default branch, not a specific commit. The manifest path goes in `location`. Cartography: `GitHubDependabotAlert -FOUND_IN-> GitHubRepository` (docs). |
+  | Semgrep | **Repository** (changed 2027-01-01, was Commit) | Cartography attaches Semgrep findings to the repository (`-FOUND_IN->`). The commit SHA is kept as a `commit_sha` property if the report provides it (to confirm). File and line go in `location`. |
+  | Grype | Component | The vulnerable library as listed in the SBOM. **Custom ingestion**: Cartography has no Grype module (decided by Smit 2027-01-01). |
+  | Inspector | Image | Only package-vulnerability findings are ingested (proposed default, to confirm); other Inspector finding types are out of scope. Cartography: `AWSInspectorFinding` affecting the ECR image (docs; to confirm in the graph). |
 
 - `version_kind` matters because Dependabot reports the **declared** version (possibly a range) while Grype and Inspector report the **installed** version (see `scope.md` §4, L4).
-- Source: custom ingestion for all four scanners unless Cartography provides modules (to confirm in Sprint 1).
+- Source: Cartography modules for Dependabot, Semgrep and Inspector; a **custom Grype module**. Properties to confirm in the spike.
 
 ## 3. Resource edges
 
@@ -115,7 +118,7 @@ Two kinds of edges:
 | `OF_REPOSITORY` | Commit → Repository | |
 | `HAS_BUILD_FILE` | Commit → BuildFile | |
 | `LISTS` | SBOM → Component | |
-| `HAS_FINDING` | Repository, Commit, Component or Image → Finding | Attachments as in §2 |
+| `HAS_FINDING` | Repository, Component or Image → Finding | Attachments as in §2 (Semgrep moved from Commit to Repository on 2027-01-01) |
 
 Observed edges carry only a sync timestamp (`last_synced`).
 
@@ -125,7 +128,7 @@ Observed edges carry only a sync timestamp (`last_synced`).
 |---|---|---|---|
 | `BUILT_INTO` | Repository → Image | L1 | At repository level. Optional `commit_sha` property when the commit is known. |
 | `DESCRIBES` | SBOM → Image **or** Repository | L2 | The target follows the SBOM's `subject_type`: an SBOM generated from an image points to the Image; one generated from a lockfile points to the Repository. Both cases are supported. |
-| `RUNS` | Service → Image | L3 | Exact when `running_image_digests` matches an Image digest. |
+| `RUNS` | Service → Image | L3 | Exact when `running_image_digests` matches an Image digest. Cartography's ECS data already contains a container-to-image edge, so this link is partly observed (see open questions). |
 
 Every inferred edge carries: `method` (`baseline` or `llm`), `confidence` (0–1), `evidence` (what the decision rested on), `run_id`, `created_at`. Baseline edges additionally carry `identifier_type` (which identifier matched, e.g. digest, label, tag, workflow file, resource tag), so it is visible which identifiers work and which do not.
 
@@ -259,7 +262,7 @@ The CVE-A example from `scope.md` §3 as concrete nodes and edges. All values ar
 - Commit `3f9a1c2` → `OF_REPOSITORY` → Repository
 - Commit → `HAS_BUILD_FILE` → both BuildFile nodes
 - SBOM → `LISTS` → Component
-- `HAS_FINDING`: Repository → F1, Component → F2, Image → F3, Commit → F4
+- `HAS_FINDING`: Repository → F1, Component → F2, Image → F3, Repository → F4
 
 ### Inferred lineage edges (one run)
 
@@ -293,8 +296,12 @@ All eight node types (§2), all seven resource edge types (§3) and `SAME_ROOT_C
 
 ## 8. Open questions
 
-- Do Cartography's GitHub, AWS ECR and Syft modules provide the properties listed above, or do we need custom ingestion? (Sprint 1)
-- Cartography may already create some of the lineage edges (e.g. Service → Image via the ECS task definition). Decide whether the resolver may reuse them or must build its own predicted edges, so the evaluation stays fair. (Sprint 1)
+- Which properties do Cartography's GitHub (Dependabot alerts), Inspector and Semgrep modules provide, and does the Syft module link a report to an image? The module check (`docs/cartography-modules.md`, 2027-01-01) answers what exists; the properties are verified in the Sprint 1 spike.
+- Label mapping: are Cartography's own labels (`SyftPackage`, `AWSECRImage`, `GitHubDependabotAlert` and so on) used directly by the resolver, or copied to our `Component`, `Image` and `Finding` nodes by a normalising step? (Sprint 1)
+- Cartography already creates some lineage edges (ECS container `HAS_IMAGE` ECR image, so Service → Image is observed). Decide whether the resolver may reuse them or must build its own predicted edges, so the evaluation stays fair. The testbed must still vary this link (for example mutable tags). (Sprint 1)
+- Commits: Cartography has no commit node. Write custom commit ingestion, or attach BuildFile to the Repository and keep only the SHA as a property? (Sprint 1)
+- How is the SBOM → image link (L2) created? Syft packages carry no digest and there is no SBOM document node. (Sprint 1)
+- Does a later Cartography sync (with its cleanup jobs) delete our custom `SAME_ROOT_CAUSE` edges? (Sprint 1)
 - Which commits get BuildFile contents fetched? Current assumption: the commits that built an image, plus the default-branch head.
 - Confirm that only package-vulnerability findings are ingested from Inspector.
 - Which pairs of findings does the LLM see? Sending every origin against every downstream finding grows quickly. To design in Sprint 5.
